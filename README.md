@@ -7,13 +7,25 @@ The A/R system currently works with two applications, the A/R Formatter and the 
 
 The desktop suite must produce the same reports as the two legacy tools it replaces
 ([ar-formatter](https://github.com/tyler-ruff-cba/ar-formatter) v1.0.1 and
-[ar-app](https://github.com/tyler-ruff-cba/ar-app) v2.1.2a).
+[ar-app](https://github.com/tyler-ruff-cba/ar-app) v2.2.0).
 
 * `src/electron/modules/formatter` is a port of `processor/excelProcessor.js`.
 * `src/electron/modules/processor/buildReport.ts` is a line-for-line port of
   `process_excel_to_pdf()` in `app.py`. The matching Python statement is quoted above each block.
+* `src/electron/modules/processor/dateRules.ts` is a port of `find_dates()` / `earliest_date()`
+  in `app.py` (the Commission+1 and Commission+4 date rules below).
 * `src/electron/modules/processor/pyCompat.ts` reproduces the Python / openpyxl behaviour the
   legacy script depends on (number formatting, rounding, string comparison, date parsing, ...).
+
+Processor date rules (ruleset 2.2.0, same as ar-app):
+
+1. **Commission Report Date (Commission+1)** is checked first. If it holds a date (real Excel
+   date or text such as `11/20/26`, `11//10/26`) on or before the A/R date, the contract was
+   already paid and is removed, even if column I shows a later cancellation.
+2. **Week Adjusted (Commission+4 / column I)**: any date counts, whatever the label
+   (`DEDUCTED`, `DEDUCTEDD`, `DEDUTCED`, `CANCELLED`, `DEDUCTED x - PAID BACK y`, a real date).
+   The **earliest** date is used: on or before the A/R date -> removed; later -> kept.
+3. No date in column I -> `VOID` / `REJECTED` in Commission+1 removes the row.
 
 Rules of thumb:
 

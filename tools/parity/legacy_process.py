@@ -16,6 +16,8 @@ spec.loader.exec_module(legacy)
 captured = {}
 
 class _Resp:
+    status_code = 200
+    text = ""
     content = b"%PDF-1.4 stub"
 
 def _fake_post(url, json=None, **kw):
