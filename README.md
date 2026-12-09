@@ -7,7 +7,7 @@ The A/R system currently works with two applications, the A/R Formatter and the 
 
 The desktop suite must produce the same reports as the two legacy tools it replaces
 ([ar-formatter](https://github.com/tyler-ruff-cba/ar-formatter) v1.0.1 and
-[ar-app](https://github.com/tyler-ruff-cba/ar-app) v2.2.0).
+[ar-app](https://github.com/tyler-ruff-cba/ar-app) v2.1.3).
 
 * `src/electron/modules/formatter` is a port of `processor/excelProcessor.js`.
 * `src/electron/modules/processor/buildReport.ts` is a line-for-line port of
@@ -17,7 +17,7 @@ The desktop suite must produce the same reports as the two legacy tools it repla
 * `src/electron/modules/processor/pyCompat.ts` reproduces the Python / openpyxl behaviour the
   legacy script depends on (number formatting, rounding, string comparison, date parsing, ...).
 
-Processor date rules (ruleset 2.2.0, same as ar-app):
+Processor date rules (ruleset 2.1.3, same as ar-app):
 
 1. **Commission Report Date (Commission+1)** is checked first. If it holds a date (real Excel
    date or text such as `11/20/26`, `11//10/26`) on or before the A/R date, the contract was

@@ -19,7 +19,7 @@ import { earliestDate } from './dateRules.js';
 /*
     A/R Processor – report builder
     ------------------------------
-    Line-for-line port of process_excel_to_pdf() in ar-app/app.py (system v2.2.0).
+    Line-for-line port of process_excel_to_pdf() in ar-app/app.py (system v2.1.3).
     The Python statement being reproduced is quoted above each block; do not "tidy" the
     logic here without changing the legacy script too, or the two will drift apart again.
 
@@ -28,7 +28,7 @@ import { earliestDate } from './dateRules.js';
     midnight UTC of the A/R date (see parseArDate in lib/batch/util.ts).
 */
 
-export const PROCESSOR_RULESET = '2.2.0';
+export const PROCESSOR_RULESET = '2.1.3';
 
 export interface ARReport {
     company: string;
