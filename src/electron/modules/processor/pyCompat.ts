@@ -155,7 +155,7 @@ export function pyStr(value: PyValue): string {
     return ms ? `${base}.${pad(ms * 1000, 6)}` : base;
 }
 
-const PY_WHITESPACE = '\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+export const PY_WHITESPACE = '\\t\\n\\x0b\\x0c\\r\\x1c-\\x1f \\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
 const PY_STRIP_RE = new RegExp(`^[${PY_WHITESPACE}]+|[${PY_WHITESPACE}]+$`, 'g');
 
 /** str.strip() */
@@ -193,7 +193,7 @@ function digitValue(char: string): string {
     return String((codePoint - start) % 10);
 }
 
-function toAsciiDigits(text: string): string {
+export function toAsciiDigits(text: string): string {
     return text.replace(UNICODE_DIGITS_RE, digitValue);
 }
 

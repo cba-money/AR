@@ -7,20 +7,19 @@ import {
     pyTruthy,
     pyIsNumber,
     pyStr,
-    pyStrip,
     pyCompareStr,
     pyFloat,
     pySum,
     pyFormatMoney,
     pyStrftimeMDY,
-    pyParseDeductDate,
     secureFilename
 } from './pyCompat.js';
+import { earliestDate } from './dateRules.js';
 
 /*
     A/R Processor – report builder
     ------------------------------
-    Line-for-line port of process_excel_to_pdf() in ar-app/app.py (system v2.1.2a).
+    Line-for-line port of process_excel_to_pdf() in ar-app/app.py (system v2.1.3).
     The Python statement being reproduced is quoted above each block; do not "tidy" the
     logic here without changing the legacy script too, or the two will drift apart again.
 
@@ -29,7 +28,7 @@ import {
     midnight UTC of the A/R date (see parseArDate in lib/batch/util.ts).
 */
 
-export const PROCESSOR_RULESET = '2.1.2a';
+export const PROCESSOR_RULESET = '2.1.3';
 
 export interface ARReport {
     company: string;
@@ -143,39 +142,28 @@ export async function buildARReport(
             continue;
         }
 
-        // DEDUCTED check FIRST. A future DEDUCTED date protects the row:
-        // keep it immediately and skip all later deletion checks.
-        let futureDeducted = false;
-
-        // if col_i_value and 'DEDUCTED' in str(col_i_value):
-        if (pyTruthy(colIValue) && pyStr(colIValue).includes('DEDUCTED')) {
-            // str(col_i_value).split('DEDUCTED')[-1].strip().split('-')[0].strip()
-            const afterLast = pyStr(colIValue).split('DEDUCTED').pop() as string;
-            const datePart = pyStrip(pyStrip(afterLast).split('-')[0]);
-            const deductDate = pyParseDeductDate(datePart);
-            if (deductDate === null) {
-                // Python raises ValueError, so the legacy app produces no PDF for this file.
-                throw new Error(
-                    `Row ${rowNum}: DEDUCTED present but date could not be parsed ` +
-                    `from '${pyStr(colIValue)}' (extracted '${datePart}')`
-                );
-            }
-            if (deductDate.getTime() <= given) {
-                continue;
-            }
-            futureDeducted = true;
+        // Commission report date (Commission+1) check FIRST.
+        // If the contract was already paid on or before the A/R to date it is not
+        // outstanding - even if column I shows a LATER cancellation/deduction.
+        //   col_f_date = earliest_date(col_f_value)
+        //   if col_f_date is not None and col_f_date <= given_date: continue
+        const colFDate = earliestDate(colFValue);
+        if (colFDate !== null && colFDate.getTime() <= given) {
+            continue;
         }
 
-        if (!futureDeducted) {
-            // if col_f_value and ('VOID' in str(col_f_value).upper() or 'REJECTED' in ...)
-            if (pyTruthy(colFValue)) {
-                const upper = pyStr(colFValue).toUpperCase();
-                if (upper.includes('VOID') || upper.includes('REJECTED')) continue;
-            }
-
-            // if col_f_value and isinstance(col_f_value, datetime) and col_f_value <= given_date
-            // (the third legacy test is the same condition with an extra requirement)
-            if (colFValue instanceof Date && colFValue.getTime() <= given) continue;
+        // Column I (Commission+4) date check. ANY date counts (DEDUCTED, DEDUCTEDD,
+        // CANCELLED, "DEDUCTED x - PAID BACK y", a raw Excel date, ...); the EARLIEST wins:
+        //   earliest <= given_date -> remove the row (not outstanding A/R)
+        //   earliest >  given_date -> keep the row and skip the VOID/REJECTED check
+        //   col_i_date = earliest_date(col_i_value)
+        const colIDate = earliestDate(colIValue);
+        if (colIDate !== null) {
+            if (colIDate.getTime() <= given) continue;
+        } else if (pyTruthy(colFValue)) {
+            // elif col_f_value and ('VOID' in str(col_f_value).upper() or 'REJECTED' in ...)
+            const upper = pyStr(colFValue).toUpperCase();
+            if (upper.includes('VOID') || upper.includes('REJECTED')) continue;
         }
 
         const cells: PyValue[] = [];
